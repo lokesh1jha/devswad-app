@@ -16,6 +16,10 @@ import AboutScreen from '../screens/AboutScreen';
 
 import SearchBar from '../components/SearchBar'; // Import the SearchBar component
 
+type AppNavigatorProps = {
+    onSignOut: () => void;
+};
+
 // Define the param list for the stack navigator
 type ProductsStackParamList = {
   Cart: undefined;
@@ -83,7 +87,7 @@ function HeaderComponent() {
     );
 }
 
-function TabNavigator() {
+function TabNavigator({ onSignOut }: AppNavigatorProps) {
     return (
         <Tab.Navigator
             screenOptions={({ route }) => ({
@@ -131,17 +135,18 @@ function TabNavigator() {
             />
             <Tab.Screen 
                 name="More" 
-                component={AboutScreen} 
                 options={{ headerShown: false }}
-            />
+            >
+                {() => <AboutScreen onSignOut={onSignOut} />}
+            </Tab.Screen>
         </Tab.Navigator>
     );
 }
 
-export default function AppNavigator() {
+export default function AppNavigator({ onSignOut }: AppNavigatorProps) {
     return (
         <SafeAreaView style={styles.safeArea}>
-            <TabNavigator />
+            <TabNavigator onSignOut={onSignOut} />
         </SafeAreaView>
     );
 }

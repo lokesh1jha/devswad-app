@@ -1,49 +1,129 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { StyleSheet, View, ImageBackground, KeyboardAvoidingView, Platform, ScrollView, Alert, AppState } from 'react-native'
 import { supabase } from '../lib/supabase'
 import { Input, Button, Text, Image } from 'react-native-elements'
 import { Ionicons } from '@expo/vector-icons'
+import * as Linking from 'expo-linking'
+import * as WebBrowser from 'expo-web-browser'
 
-AppState.addEventListener('change', (state) => {
-  if (state === 'active') {
-    supabase.auth.startAutoRefresh()
-  } else {
-    supabase.auth.stopAutoRefresh()
-  }
-})
+WebBrowser.maybeCompleteAuthSession()
+
+function getAuthParam(url: string, name: string) {
+  const [, fragment = ''] = url.split('#')
+  const [, query = ''] = url.split('?')
+  const search = new URLSearchParams(`${query.split('#')[0]}&${fragment}`)
+
+  return search.get(name)
+}
 
 export default function Auth() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [isSignUp, setIsSignUp] = useState(false)
 
-  async function handleAuth() {
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        supabase.auth.startAutoRefresh()
+      } else {
+        supabase.auth.stopAutoRefresh()
+      }
+    })
+
+    return () => subscription.remove()
+  }, [])
+
+  async function signUpWithEmail(normalizedEmail: string) {
+    const { data, error } = await supabase.auth.signUp({
+      email: normalizedEmail,
+      password,
+    })
+
+    if (error) throw error
+
+    if (!data.session) {
+      Alert.alert('Check your email', 'We created your account. Please verify your email before signing in.')
+    } else {
+      Alert.alert('Success', 'Your account is ready.')
+    }
+  }
+
+  async function handleEmailAuth() {
     if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields ')
+      Alert.alert('Missing details', 'Please enter both email and password.')
       return
     }
 
     setLoading(true)
     try {
+      const normalizedEmail = email.trim().toLowerCase()
+
       if (isSignUp) {
-        const { data, error } = await supabase.auth.signUp({
-          email: email,
-          password: password,
-        })
-        if (error) throw error
-        if (!data.session) Alert.alert('Success', 'Please check your inbox for email verification!')
+        await signUpWithEmail(normalizedEmail)
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email: email,
-          password: password,
+          email: normalizedEmail,
+          password,
         })
-        if (error) throw error
+
+        if (error) {
+          const message = error.message.toLowerCase()
+
+          if (message.includes('invalid login credentials')) {
+            await signUpWithEmail(normalizedEmail)
+          } else {
+            throw error
+          }
+        }
       }
     } catch (error: any) {
       Alert.alert('Error', error.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleGoogleAuth() {
+    setGoogleLoading(true)
+    try {
+      const redirectTo = Linking.createURL('auth/callback')
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      })
+
+      if (error) throw error
+      if (!data?.url) throw new Error('Google sign-in did not return an authorization URL.')
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo)
+
+      if (result.type !== 'success') return
+
+      const code = getAuthParam(result.url, 'code')
+      const accessToken = getAuthParam(result.url, 'access_token')
+      const refreshToken = getAuthParam(result.url, 'refresh_token')
+
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+        if (exchangeError) throw exchangeError
+      } else if (accessToken && refreshToken) {
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        })
+        if (sessionError) throw sessionError
+      } else {
+        throw new Error('Google sign-in completed without a session token.')
+      }
+    } catch (error: any) {
+      Alert.alert('Google sign-in failed', error.message)
+    } finally {
+      setGoogleLoading(false)
     }
   }
 
@@ -88,11 +168,19 @@ export default function Auth() {
               placeholderTextColor="#6B4423"
             />
             <Button
-              title={isSignUp ? "Create Account" : "Sign In"}
-              onPress={handleAuth}
+              title={isSignUp ? "Create Account" : "Sign In or Register"}
+              onPress={handleEmailAuth}
               loading={loading}
               buttonStyle={styles.authButton}
               titleStyle={styles.buttonTitle}
+            />
+            <Button
+              title="Continue with Google"
+              onPress={handleGoogleAuth}
+              loading={googleLoading}
+              icon={<Ionicons name="logo-google" size={20} color="#6B4423" style={styles.googleIcon} />}
+              buttonStyle={styles.googleButton}
+              titleStyle={styles.googleButtonTitle}
             />
             <Button
               title={isSignUp ? "Already have an account? Sign In" : "Don't have an account? Sign Up"}
@@ -166,5 +254,20 @@ const styles = StyleSheet.create({
   switchAuthTitle: {
     color: '#6B4423',
     fontSize: 14,
+  },
+  googleButton: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#6B4423',
+    borderRadius: 25,
+    borderWidth: 1,
+    marginTop: 12,
+    paddingVertical: 12,
+  },
+  googleButtonTitle: {
+    color: '#6B4423',
+    fontWeight: 'bold',
+  },
+  googleIcon: {
+    marginRight: 8,
   },
 })

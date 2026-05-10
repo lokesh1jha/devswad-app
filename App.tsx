@@ -34,7 +34,7 @@ export default function App() {
       {session && session.user ?
         //  <Account key={session.user.id} session={session} /> 
         <NavigationContainer>
-          <AppNavigator />
+          <AppNavigator session={session} />
         </NavigationContainer>
 
         : <Auth />}

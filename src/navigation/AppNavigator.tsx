@@ -13,6 +13,8 @@ import CartScreen from '../screens/CartScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import ProductsScreen from '../screens/ProductsScreen';
 import AboutScreen from '../screens/AboutScreen';
+import Account from '../components/Account';
+import { Session } from '@supabase/supabase-js';
 
 import SearchBar from '../components/SearchBar'; // Import the SearchBar component
 
@@ -83,7 +85,7 @@ function HeaderComponent() {
     );
 }
 
-function TabNavigator() {
+function TabNavigator({ session }: { session: Session }) {
     return (
         <Tab.Navigator
             screenOptions={({ route }) => ({
@@ -100,6 +102,8 @@ function TabNavigator() {
                         iconName = focused ? 'receipt' : 'receipt-outline';
                     } else if (route.name === 'More') {
                         iconName = focused ? 'menu' : 'menu-outline';
+                    } else if (route.name === 'Account') {
+                        iconName = focused ? 'person-circle' : 'person-circle-outline';
                     }
 
                     return <Ionicons name={iconName as any} size={size} color={color} />;
@@ -134,14 +138,20 @@ function TabNavigator() {
                 component={AboutScreen} 
                 options={{ headerShown: false }}
             />
+            <Tab.Screen
+                name="Account"
+                options={{ headerShown: false }}
+            >
+                {() => <Account session={session} />}
+            </Tab.Screen>
         </Tab.Navigator>
     );
 }
 
-export default function AppNavigator() {
+export default function AppNavigator({ session }: { session: Session }) {
     return (
         <SafeAreaView style={styles.safeArea}>
-            <TabNavigator />
+            <TabNavigator session={session} />
         </SafeAreaView>
     );
 }

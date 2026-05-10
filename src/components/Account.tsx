@@ -9,6 +9,7 @@ export default function Account({ session }: { session: Session }) {
   const [username, setUsername] = useState('')
   const [website, setWebsite] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
 
   useEffect(() => {
     if (session) getProfile()
@@ -77,6 +78,21 @@ export default function Account({ session }: { session: Session }) {
     }
   }
 
+  async function signOut() {
+    try {
+      setSigningOut(true)
+      const { error } = await supabase.auth.signOut()
+
+      if (error) throw error
+    } catch (error) {
+      if (error instanceof Error) {
+        Alert.alert('Sign out failed', error.message)
+      }
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <View style={styles.container}>
       <View style={[styles.verticallySpaced, styles.mt20]}>
@@ -98,7 +114,7 @@ export default function Account({ session }: { session: Session }) {
       </View>
 
       <View style={styles.verticallySpaced}>
-        <Button title="Sign Out" onPress={() => supabase.auth.signOut()} />
+        <Button title={signingOut ? 'Signing Out ...' : 'Sign Out'} onPress={signOut} disabled={signingOut} />
       </View>
     </View>
   )

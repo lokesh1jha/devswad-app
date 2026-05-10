@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppNavigator from './src/navigation/AppNavigator';
-import { LogBox } from 'react-native';
+import { Alert, LogBox } from 'react-native';
 import { useState, useEffect } from 'react'
 // import Account from './components/Account'
 // import { View } from 'react-native'
@@ -25,16 +25,32 @@ export default function App() {
       setSession(session)
     })
 
-    supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
     })
+
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
+
+  async function handleSignOut() {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      Alert.alert('Sign out failed', error.message)
+      return
+    }
+
+    setSession(null)
+  }
+
   return (
     <SafeAreaProvider>
       {session && session.user ?
         //  <Account key={session.user.id} session={session} /> 
         <NavigationContainer>
-          <AppNavigator />
+          <AppNavigator onSignOut={handleSignOut} />
         </NavigationContainer>
 
         : <Auth />}

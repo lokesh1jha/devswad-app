@@ -1,9 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Card } from 'react-native-elements';
+import { Button } from 'react-native-elements';
+import Card from '../components/TypedCard';
 
-export default function AboutScreen() {
+type AboutScreenProps = {
+  onSignOut?: () => void;
+};
+
+export default function AboutScreen({ onSignOut }: AboutScreenProps) {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView>
@@ -42,6 +47,15 @@ export default function AboutScreen() {
             </Text>
           </Card>
         ))}
+
+        {onSignOut ? (
+          <Button
+            title="Sign Out"
+            onPress={onSignOut}
+            buttonStyle={styles.signOutButton}
+            titleStyle={styles.signOutTitle}
+          />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -86,5 +100,15 @@ const styles = StyleSheet.create({
   cardText: {
     fontSize: 14,
     lineHeight: 22,
+  },
+  signOutButton: {
+    backgroundColor: '#D35400',
+    borderRadius: 25,
+    marginBottom: 20,
+    marginTop: 10,
+    paddingVertical: 12,
+  },
+  signOutTitle: {
+    fontWeight: 'bold',
   },
 });

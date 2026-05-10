@@ -3,6 +3,11 @@ import { StyleSheet, View, ImageBackground, KeyboardAvoidingView, Platform, Scro
 import { supabase } from '../lib/supabase'
 import { Input, Button, Text, Image } from 'react-native-elements'
 import { Ionicons } from '@expo/vector-icons'
+import * as Linking from 'expo-linking'
+import * as QueryParams from 'expo-auth-session/build/QueryParams'
+import * as WebBrowser from 'expo-web-browser'
+
+WebBrowser.maybeCompleteAuthSession()
 
 AppState.addEventListener('change', (state) => {
   if (state === 'active') {
@@ -15,35 +20,111 @@ AppState.addEventListener('change', (state) => {
 export default function Auth() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState<'email' | 'google' | null>(null)
   const [isSignUp, setIsSignUp] = useState(false)
 
-  async function handleAuth() {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields ')
+  async function createSessionFromUrl(url: string) {
+    const { params, errorCode } = QueryParams.getQueryParams(url)
+
+    if (errorCode) {
+      throw new Error(errorCode)
+    }
+
+    if (params.code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(params.code)
+      if (error) throw error
       return
     }
 
-    setLoading(true)
+    if (!params.access_token || !params.refresh_token) {
+      throw new Error('Google sign in did not return a valid session.')
+    }
+
+    const { error } = await supabase.auth.setSession({
+      access_token: params.access_token,
+      refresh_token: params.refresh_token,
+    })
+
+    if (error) throw error
+  }
+
+  async function signUpWithPassword(currentEmail: string, currentPassword: string) {
+    const { data, error } = await supabase.auth.signUp({
+      email: currentEmail,
+      password: currentPassword,
+    })
+
+    if (error) throw error
+
+    if (!data.session) {
+      Alert.alert('Account created', 'Please check your inbox for email verification.')
+    }
+  }
+
+  async function signInOrRegisterWithPassword(currentEmail: string, currentPassword: string) {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: currentEmail,
+      password: currentPassword,
+    })
+
+    if (!error) return
+
+    if (!error.message.toLowerCase().includes('invalid login credentials')) {
+      throw error
+    }
+
+    await signUpWithPassword(currentEmail, currentPassword)
+  }
+
+  async function handleAuth() {
+    const currentEmail = email.trim()
+    const currentPassword = password
+
+    if (!currentEmail || !currentPassword) {
+      Alert.alert('Error', 'Please fill in all fields.')
+      return
+    }
+
+    setLoading('email')
     try {
       if (isSignUp) {
-        const { data, error } = await supabase.auth.signUp({
-          email: email,
-          password: password,
-        })
-        if (error) throw error
-        if (!data.session) Alert.alert('Success', 'Please check your inbox for email verification!')
+        await signUpWithPassword(currentEmail, currentPassword)
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email,
-          password: password,
-        })
-        if (error) throw error
+        await signInOrRegisterWithPassword(currentEmail, currentPassword)
       }
     } catch (error: any) {
       Alert.alert('Error', error.message)
     } finally {
-      setLoading(false)
+      setLoading(null)
+    }
+  }
+
+  async function handleGoogleAuth() {
+    setLoading('google')
+    try {
+      const redirectTo = Linking.createURL('auth/callback')
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      })
+
+      if (error) throw error
+      if (!data?.url) throw new Error('Unable to start Google sign in.')
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo)
+
+      if (result.type === 'success') {
+        await createSessionFromUrl(result.url)
+      } else if (result.type === 'cancel') {
+        Alert.alert('Google sign in cancelled')
+      }
+    } catch (error: any) {
+      Alert.alert('Google sign in failed', error.message)
+    } finally {
+      setLoading(null)
     }
   }
 
@@ -90,13 +171,24 @@ export default function Auth() {
             <Button
               title={isSignUp ? "Create Account" : "Sign In"}
               onPress={handleAuth}
-              loading={loading}
+              loading={loading === 'email'}
+              disabled={loading !== null}
               buttonStyle={styles.authButton}
               titleStyle={styles.buttonTitle}
             />
             <Button
+              title="Continue with Google"
+              onPress={handleGoogleAuth}
+              loading={loading === 'google'}
+              disabled={loading !== null}
+              type="outline"
+              buttonStyle={styles.googleButton}
+              titleStyle={styles.googleButtonTitle}
+            />
+            <Button
               title={isSignUp ? "Already have an account? Sign In" : "Don't have an account? Sign Up"}
               onPress={() => setIsSignUp(!isSignUp)}
+              disabled={loading !== null}
               type="clear"
               titleStyle={styles.switchAuthTitle}
             />
@@ -161,6 +253,16 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   buttonTitle: {
+    fontWeight: 'bold',
+  },
+  googleButton: {
+    borderColor: '#2E8B57',
+    borderRadius: 25,
+    paddingVertical: 12,
+    marginTop: 12,
+  },
+  googleButtonTitle: {
+    color: '#2E8B57',
     fontWeight: 'bold',
   },
   switchAuthTitle: {

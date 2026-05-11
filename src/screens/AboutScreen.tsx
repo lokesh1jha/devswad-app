@@ -2,6 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from 'react-native-elements';
+type CardWithChildrenProps = React.ComponentProps<typeof Card> & {
+  children?: React.ReactNode;
+};
+const CardWithChildren = Card as unknown as React.ComponentType<CardWithChildrenProps>;
 
 export default function AboutScreen() {
   return (
@@ -20,7 +24,7 @@ export default function AboutScreen() {
           passed down through generations.
         </Text>
         
-        <Card containerStyle={styles.card}>
+        <CardWithChildren containerStyle={styles.card}>
           <Card.Title>Our Mission</Card.Title>
           <Card.Divider />
           <Text style={styles.cardText}>
@@ -29,18 +33,18 @@ export default function AboutScreen() {
             authentic Bihari products that not only tantalize taste buds but also contribute to 
             the well-being of our customers and communities.
           </Text>
-        </Card>
+        </CardWithChildren>
         
         <Text style={styles.sectionTitle}>Our Values</Text>
         {['Authenticity', 'Quality', 'Sustainability'].map((value, index) => (
-          <Card key={index} containerStyle={styles.card}>
+          <CardWithChildren key={index} containerStyle={styles.card}>
             <Card.Title>{value}</Card.Title>
             <Card.Divider />
             <Text style={styles.cardText}>
               We are committed to {value.toLowerCase()} in every aspect of our business, 
               from sourcing ingredients to delivering products to your doorstep.
             </Text>
-          </Card>
+          </CardWithChildren>
         ))}
       </ScrollView>
     </SafeAreaView>

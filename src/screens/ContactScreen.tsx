@@ -3,6 +3,10 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Input, Button, Card } from 'react-native-elements';
 import { Ionicons } from '@expo/vector-icons';
+type CardWithChildrenProps = React.ComponentProps<typeof Card> & {
+  children?: React.ReactNode;
+};
+const CardWithChildren = Card as unknown as React.ComponentType<CardWithChildrenProps>;
 
 export default function ContactScreen() {
   const [name, setName] = useState('');
@@ -25,7 +29,7 @@ export default function ContactScreen() {
       <ScrollView>
         <Text style={styles.title}>Contact Us</Text>
         
-        <Card containerStyle={styles.card}>
+        <CardWithChildren containerStyle={styles.card}>
           <Input
             placeholder="Your Name"
             leftIcon={<Ionicons name="person-outline" size={24} color="#2E8B57" />}
@@ -52,9 +56,9 @@ export default function ContactScreen() {
             onPress={handleSubmit}
             buttonStyle={styles.submitButton}
           />
-        </Card>
+        </CardWithChildren>
         
-        <Card containerStyle={styles.card}>
+        <CardWithChildren containerStyle={styles.card}>
           <Card.Title>Contact Information</Card.Title>
           <Card.Divider />
           <View style={styles.contactItem}>
@@ -69,15 +73,15 @@ export default function ContactScreen() {
             <Ionicons name="mail-outline" size={24} color="#2E8B57" />
             <Text style={styles.contactText}>info@devswad.com</Text>
           </View>
-        </Card>
+        </CardWithChildren>
         
-        <Card containerStyle={styles.card}>
+        <CardWithChildren containerStyle={styles.card}>
           <Card.Title>Business Hours</Card.Title>
           <Card.Divider />
           <Text style={styles.businessHours}>Monday - Friday: 9:00 AM - 6:00 PM</Text>
           <Text style={styles.businessHours}>Saturday: 10:00 AM - 4:00 PM</Text>
           <Text style={styles.businessHours}>Sunday: Closed</Text>
-        </Card>
+        </CardWithChildren>
       </ScrollView>
     </SafeAreaView>
   );

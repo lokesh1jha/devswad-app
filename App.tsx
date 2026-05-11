@@ -25,9 +25,13 @@ export default function App() {
       setSession(session)
     })
 
-    supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
     })
+
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
   return (
     <SafeAreaProvider>

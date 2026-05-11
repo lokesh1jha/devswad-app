@@ -3,7 +3,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { View, StyleSheet, TextInput, TouchableOpacity, Platform, StatusBar } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, StatusBar, Alert } from 'react-native';
+import { supabase } from '../lib/supabase';
 
 import HomeScreen from '../screens/HomeScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
@@ -73,11 +74,42 @@ function OrdersStack() {
 }
 
 function HeaderComponent() {
+    const [signingOut, setSigningOut] = React.useState(false);
+
+    const signOut = async () => {
+        setSigningOut(true);
+
+        try {
+            const { error } = await supabase.auth.signOut();
+            if (error) throw error;
+        } catch (error) {
+            Alert.alert(
+                'Sign out failed',
+                error instanceof Error ? error.message : 'Please try signing out again.'
+            );
+        } finally {
+            setSigningOut(false);
+        }
+    };
+
+    const confirmSignOut = () => {
+        Alert.alert('Sign out', 'Do you want to sign out of DevSwaD?', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Sign Out', style: 'destructive', onPress: signOut },
+        ]);
+    };
+
     return (
         <View style={styles.header}>
             <SearchBar onSearch={(query) => {console.log(query);}} />
-            <TouchableOpacity style={styles.profileIcon}>
-                <Ionicons name="person-circle-outline" size={30} color="#2E8B57" />
+            <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Sign out"
+                disabled={signingOut}
+                onPress={confirmSignOut}
+                style={styles.profileIcon}
+            >
+                <Ionicons name={signingOut ? 'hourglass-outline' : 'log-out-outline'} size={30} color="#2E8B57" />
             </TouchableOpacity>
         </View>
     );

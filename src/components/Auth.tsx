@@ -1,8 +1,13 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { StyleSheet, View, ImageBackground, KeyboardAvoidingView, Platform, ScrollView, Alert, AppState } from 'react-native'
 import { supabase } from '../lib/supabase'
 import { Input, Button, Text, Image } from 'react-native-elements'
 import { Ionicons } from '@expo/vector-icons'
+import * as Linking from 'expo-linking'
+import * as QueryParams from 'expo-auth-session/build/QueryParams'
+import * as WebBrowser from 'expo-web-browser'
+
+WebBrowser.maybeCompleteAuthSession()
 
 AppState.addEventListener('change', (state) => {
   if (state === 'active') {
@@ -16,34 +21,108 @@ export default function Auth() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [isSignUp, setIsSignUp] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
 
-  async function handleAuth() {
-    if (!email || !password) {
+  const redirectTo = Linking.createURL('auth/callback')
+
+  function getErrorMessage(error: unknown) {
+    return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+  }
+
+  function shouldTryRegistration(error: unknown) {
+    const message = getErrorMessage(error).toLowerCase()
+    return message.includes('invalid login') || message.includes('invalid credentials')
+  }
+
+  async function registerNewUser(emailAddress: string, userPassword: string) {
+    const { data, error } = await supabase.auth.signUp({
+      email: emailAddress,
+      password: userPassword,
+    })
+
+    if (error) throw error
+
+    if (!data.session) {
+      Alert.alert('Check your email', 'We created your account. Please verify your email to finish signing in.')
+    }
+  }
+
+  async function handleEmailAuth() {
+    const emailAddress = email.trim()
+    const userPassword = password
+
+    if (!emailAddress || !userPassword) {
       Alert.alert('Error', 'Please fill in all fields ')
       return
     }
 
     setLoading(true)
     try {
-      if (isSignUp) {
-        const { data, error } = await supabase.auth.signUp({
-          email: email,
-          password: password,
-        })
-        if (error) throw error
-        if (!data.session) Alert.alert('Success', 'Please check your inbox for email verification!')
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email,
-          password: password,
-        })
-        if (error) throw error
+      const { error } = await supabase.auth.signInWithPassword({
+        email: emailAddress,
+        password: userPassword,
+      })
+
+      if (error) {
+        if (shouldTryRegistration(error)) {
+          await registerNewUser(emailAddress, userPassword)
+        } else {
+          throw error
+        }
       }
-    } catch (error: any) {
-      Alert.alert('Error', error.message)
+    } catch (error: unknown) {
+      Alert.alert('Error', getErrorMessage(error))
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function createSessionFromOAuthUrl(url: string) {
+    const { params, errorCode } = QueryParams.getQueryParams(url)
+
+    if (errorCode) throw new Error(errorCode)
+
+    const accessToken = params.access_token
+    const refreshToken = params.refresh_token
+
+    if (!accessToken || !refreshToken) {
+      throw new Error('Google sign-in did not return a valid session.')
+    }
+
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    })
+
+    if (error) throw error
+  }
+
+  async function handleGoogleSignIn() {
+    setGoogleLoading(true)
+
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      })
+
+      if (error) throw error
+      if (!data.url) throw new Error('Google sign-in could not be started.')
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo)
+
+      if (result.type === 'success') {
+        await createSessionFromOAuthUrl(result.url)
+      } else if (result.type === 'cancel') {
+        Alert.alert('Cancelled', 'Google sign-in was cancelled.')
+      }
+    } catch (error: unknown) {
+      Alert.alert('Error', getErrorMessage(error))
+    } finally {
+      setGoogleLoading(false)
     }
   }
 
@@ -88,17 +167,22 @@ export default function Auth() {
               placeholderTextColor="#6B4423"
             />
             <Button
-              title={isSignUp ? "Create Account" : "Sign In"}
-              onPress={handleAuth}
+              title="Continue with Email"
+              onPress={handleEmailAuth}
               loading={loading}
+              disabled={googleLoading}
               buttonStyle={styles.authButton}
               titleStyle={styles.buttonTitle}
             />
             <Button
-              title={isSignUp ? "Already have an account? Sign In" : "Don't have an account? Sign Up"}
-              onPress={() => setIsSignUp(!isSignUp)}
-              type="clear"
-              titleStyle={styles.switchAuthTitle}
+              title="Continue with Google"
+              icon={<Ionicons name="logo-google" size={20} color="#6B4423" style={styles.googleIcon} />}
+              onPress={handleGoogleSignIn}
+              loading={googleLoading}
+              disabled={loading}
+              type="outline"
+              buttonStyle={styles.googleButton}
+              titleStyle={styles.googleButtonTitle}
             />
           </View>
         </ScrollView>
@@ -163,8 +247,17 @@ const styles = StyleSheet.create({
   buttonTitle: {
     fontWeight: 'bold',
   },
-  switchAuthTitle: {
+  googleButton: {
+    borderColor: '#6B4423',
+    borderRadius: 25,
+    marginTop: 12,
+    paddingVertical: 12,
+  },
+  googleButtonTitle: {
     color: '#6B4423',
-    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  googleIcon: {
+    marginRight: 8,
   },
 })

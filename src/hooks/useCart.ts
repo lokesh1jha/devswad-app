@@ -56,7 +56,12 @@ export function useCart() {
     setCart(currentCart => currentCart.filter(item => item.id !== id));
   };
 
-  const total = cart.reduce((sum, item) => sum + parseFloat(item.price.replace('₹', '')) * item.quantity, 0);
+  const getPriceValue = (price: string) => {
+    const value = Number.parseFloat(price.replace(/[^0-9.]/g, ''));
+    return Number.isFinite(value) ? value : 0;
+  };
 
-  return { cart, addToCart, updateQuantity, removeFromCart, total: `₹${total.toFixed(2)}` };
+  const total = cart.reduce((sum, item) => sum + getPriceValue(item.price) * item.quantity, 0);
+
+  return { cart, addToCart, updateQuantity, removeFromCart, total: `\u20b9${total.toFixed(2)}` };
 }

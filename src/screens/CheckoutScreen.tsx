@@ -17,7 +17,7 @@ export default function CheckoutScreen({ navigation }: CheckoutScreenProps) {
     // Here you would typically send the order to your backend
     // and handle the payment process (e.g., integrating with Stripe)
     console.log('Order placed:', { cart, total, address, paymentMethod });
-    navigation.navigate('OrderConfirmation');
+    navigation.navigate('Orders');
   };
 
   return (

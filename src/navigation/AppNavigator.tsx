@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ComponentProps } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +16,8 @@ import ProductsScreen from '../screens/ProductsScreen';
 import AboutScreen from '../screens/AboutScreen';
 
 import SearchBar from '../components/SearchBar'; // Import the SearchBar component
+
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 // Define the param list for the stack navigator
 type ProductsStackParamList = {
@@ -88,7 +91,7 @@ function TabNavigator() {
         <Tab.Navigator
             screenOptions={({ route }) => ({
                 tabBarIcon: ({ focused, color, size }) => {
-                    let iconName;
+                    let iconName: IoniconName = 'home-outline';
 
                     if (route.name === 'Home') {
                         iconName = focused ? 'home' : 'home-outline';
@@ -102,7 +105,7 @@ function TabNavigator() {
                         iconName = focused ? 'menu' : 'menu-outline';
                     }
 
-                    return <Ionicons name={iconName as any} size={size} color={color} />;
+                    return <Ionicons name={iconName} size={size} color={color} />;
                 },
                 tabBarActiveTintColor: '#2E8B57',
                 tabBarInactiveTintColor: 'gray',

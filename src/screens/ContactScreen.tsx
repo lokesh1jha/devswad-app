@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Input, Button, Card } from 'react-native-elements';
+import { Input, Button } from 'react-native-elements';
 import { Ionicons } from '@expo/vector-icons';
+import Card from '../components/TypedCard';
 
 export default function ContactScreen() {
   const [name, setName] = useState('');

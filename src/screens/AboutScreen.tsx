@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Card } from 'react-native-elements';
 
 export default function AboutScreen() {
   return (
@@ -20,27 +19,27 @@ export default function AboutScreen() {
           passed down through generations.
         </Text>
         
-        <Card containerStyle={styles.card}>
-          <Card.Title>Our Mission</Card.Title>
-          <Card.Divider />
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Our Mission</Text>
+          <View style={styles.divider} />
           <Text style={styles.cardText}>
             At DevSwaD, our mission is to celebrate and promote the rich culinary heritage of Bihar 
             while supporting local farmers and artisans. We strive to deliver premium quality, 
             authentic Bihari products that not only tantalize taste buds but also contribute to 
             the well-being of our customers and communities.
           </Text>
-        </Card>
+        </View>
         
         <Text style={styles.sectionTitle}>Our Values</Text>
-        {['Authenticity', 'Quality', 'Sustainability'].map((value, index) => (
-          <Card key={index} containerStyle={styles.card}>
-            <Card.Title>{value}</Card.Title>
-            <Card.Divider />
+        {['Authenticity', 'Quality', 'Sustainability'].map((value) => (
+          <View key={value} style={styles.card}>
+            <Text style={styles.cardTitle}>{value}</Text>
+            <View style={styles.divider} />
             <Text style={styles.cardText}>
               We are committed to {value.toLowerCase()} in every aspect of our business, 
               from sourcing ingredients to delivering products to your doorstep.
             </Text>
-          </Card>
+          </View>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -82,6 +81,23 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderRadius: 8,
     marginBottom: 15,
+    padding: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 3,
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#E0E0E0',
+    marginBottom: 10,
   },
   cardText: {
     fontSize: 14,

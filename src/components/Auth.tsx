@@ -40,8 +40,9 @@ export default function Auth() {
         })
         if (error) throw error
       }
-    } catch (error: any) {
-      Alert.alert('Error', error.message)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unexpected authentication error'
+      Alert.alert('Error', message)
     } finally {
       setLoading(false)
     }

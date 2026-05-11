@@ -3,13 +3,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getOrders } from '../utils/api';
 import { NavigationProp, ParamListBase } from '@react-navigation/native';
-
-interface Order {
-    id: string;
-    date: string;
-    total: number;
-    status: string;
-}
+import { Order } from '../types';
 
 interface OrderScreenProps {
     navigation: NavigationProp<ParamListBase>;
@@ -36,7 +30,7 @@ export default function OrdersScreen({ navigation }: OrderScreenProps) {
         <Text style={styles.emptyOrders}>You have no orders yet</Text>
       ) : (
         <FlatList
-          data={orders.map(order => ({...order, total: Number(order.total)}))}
+          data={orders}
           renderItem={renderOrderItem}
           keyExtractor={(item) => item.id}
         />

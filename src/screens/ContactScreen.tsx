@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Input, Button, Card } from 'react-native-elements';
+import { Input, Button } from 'react-native-elements';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function ContactScreen() {
@@ -25,7 +25,7 @@ export default function ContactScreen() {
       <ScrollView>
         <Text style={styles.title}>Contact Us</Text>
         
-        <Card containerStyle={styles.card}>
+        <View style={styles.card}>
           <Input
             placeholder="Your Name"
             leftIcon={<Ionicons name="person-outline" size={24} color="#2E8B57" />}
@@ -52,11 +52,11 @@ export default function ContactScreen() {
             onPress={handleSubmit}
             buttonStyle={styles.submitButton}
           />
-        </Card>
+        </View>
         
-        <Card containerStyle={styles.card}>
-          <Card.Title>Contact Information</Card.Title>
-          <Card.Divider />
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Contact Information</Text>
+          <View style={styles.divider} />
           <View style={styles.contactItem}>
             <Ionicons name="location-outline" size={24} color="#2E8B57" />
             <Text style={styles.contactText}>123 Bihar Street, Patna, Bihar 800001</Text>
@@ -69,15 +69,15 @@ export default function ContactScreen() {
             <Ionicons name="mail-outline" size={24} color="#2E8B57" />
             <Text style={styles.contactText}>info@devswad.com</Text>
           </View>
-        </Card>
+        </View>
         
-        <Card containerStyle={styles.card}>
-          <Card.Title>Business Hours</Card.Title>
-          <Card.Divider />
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Business Hours</Text>
+          <View style={styles.divider} />
           <Text style={styles.businessHours}>Monday - Friday: 9:00 AM - 6:00 PM</Text>
           <Text style={styles.businessHours}>Saturday: 10:00 AM - 4:00 PM</Text>
           <Text style={styles.businessHours}>Sunday: Closed</Text>
-        </Card>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -96,6 +96,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
   },
+  cardTitle: { fontSize: 18, fontWeight: "bold", color: "#2E8B57", marginBottom: 10 },
+  divider: { height: 1, backgroundColor: "#E0E0E0", marginBottom: 10 },
   card: {
     backgroundColor: 'white',
     borderRadius: 8,

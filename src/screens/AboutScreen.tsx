@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Card } from 'react-native-elements';
+
 
 export default function AboutScreen() {
   return (
@@ -20,27 +20,27 @@ export default function AboutScreen() {
           passed down through generations.
         </Text>
         
-        <Card containerStyle={styles.card}>
-          <Card.Title>Our Mission</Card.Title>
-          <Card.Divider />
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Our Mission</Text>
+          <View style={styles.divider} />
           <Text style={styles.cardText}>
             At DevSwaD, our mission is to celebrate and promote the rich culinary heritage of Bihar 
             while supporting local farmers and artisans. We strive to deliver premium quality, 
             authentic Bihari products that not only tantalize taste buds but also contribute to 
             the well-being of our customers and communities.
           </Text>
-        </Card>
+        </View>
         
         <Text style={styles.sectionTitle}>Our Values</Text>
         {['Authenticity', 'Quality', 'Sustainability'].map((value, index) => (
-          <Card key={index} containerStyle={styles.card}>
-            <Card.Title>{value}</Card.Title>
-            <Card.Divider />
+          <View key={index} style={styles.card}>
+            <Text style={styles.cardTitle}>{value}</Text>
+            <View style={styles.divider} />
             <Text style={styles.cardText}>
               We are committed to {value.toLowerCase()} in every aspect of our business, 
               from sourcing ingredients to delivering products to your doorstep.
             </Text>
-          </Card>
+          </View>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -78,6 +78,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
     marginBottom: 10,
   },
+  cardTitle: { fontSize: 18, fontWeight: "bold", color: "#2E8B57", marginBottom: 10 },
+  divider: { height: 1, backgroundColor: "#E0E0E0", marginBottom: 10 },
   card: {
     backgroundColor: 'white',
     borderRadius: 8,
